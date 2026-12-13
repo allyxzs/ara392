@@ -1,0 +1,28 @@
+#!/bin/sh
+# ARA 392 — Teoria das distribuições em Oz (Mozart).
+# Localiza o Mozart: $MOZART_HOME, ~/mozart-ara392/usr,
+# ./mozart/usr ou ozc/ozengine do PATH. Compila src/ara392.oz
+# para build/ara392.ozf na primeira execução (e quando a fonte muda).
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ -n "${MOZART_HOME:-}" ] && [ -x "$MOZART_HOME/bin/ozc" ]; then
+    MOZART=$MOZART_HOME
+elif [ -n "${HOME:-}" ] && [ -x "$HOME/mozart-ara392/usr/bin/ozc" ]; then
+    MOZART=$HOME/mozart-ara392/usr
+elif [ -x /home/hatch/mozart-ara392/usr/bin/ozc ]; then
+    MOZART=/home/hatch/mozart-ara392/usr
+elif [ -x "$DIR/mozart/usr/bin/ozc" ]; then
+    MOZART=$DIR/mozart/usr
+elif command -v ozc >/dev/null 2>&1; then
+    MOZART=$(dirname "$(dirname "$(command -v ozc)")")
+else
+    echo "Mozart (ozc) não encontrado; veja o README." >&2
+    exit 1
+fi
+mkdir -p "$DIR/build"
+if [ ! -f "$DIR/build/ara392.ozf" ] || \
+   [ "$DIR/src/ara392.oz" -nt "$DIR/build/ara392.ozf" ]; then
+    "$MOZART/bin/ozc" -c "$DIR/src/ara392.oz" \
+        -o "$DIR/build/ara392.ozf" >&2
+fi
+exec "$MOZART/bin/ozengine" "$DIR/build/ara392.ozf" "$@"
