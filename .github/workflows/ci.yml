@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Mozart 2.0.1 (release oficial)
+        run: |
+          curl -sL -o /tmp/mozart2.deb \
+            https://github.com/mozart/mozart2/releases/download/v2.0.1/mozart2-2.0.1-x86_64-linux.deb
+          mkdir -p "$HOME/mozart-ara392"
+          dpkg-deb -x /tmp/mozart2.deb "$HOME/mozart-ara392"
+          "$HOME/mozart-ara392/usr/bin/ozc" --help >/dev/null 2>&1 || true
+          ls "$HOME/mozart-ara392/usr/bin/ozc" \
+             "$HOME/mozart-ara392/usr/bin/ozengine"
+      - name: Testes
+        run: |
+          chmod +x bin/ara392
+          ./bin/ara392 --version
+          sh tests/testes.sh
+      - name: Gráfico determinístico
+        run: |
+          ./bin/ara392 grafico > assets/grafico.svg
+          git diff --exit-code assets/grafico.svg
